@@ -311,6 +311,29 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
   .kpi-row { grid-template-columns: 1fr 1fr; }
   .content-inner { padding: 12px 10px; }
 }
+
+/* ===== "O sistema está pensando" — indicador global de chamada em voo =====
+   Barra fina no topo + botão que disparou a ação vira spinner e trava.
+   Vem de um único wrapper do google.script.run (Index.html): nenhuma página
+   precisa acionar isto à mão. */
+#fhBusy { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 10000;
+          pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+#fhBusy.ativo { opacity: 1; }
+#fhBusy::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%;
+                  background: linear-gradient(90deg, transparent, var(--azul-claro), var(--azul), transparent);
+                  animation: fhBusyDesliza 1.1s ease-in-out infinite; }
+@keyframes fhBusyDesliza { from { left: -40%; } to { left: 100%; } }
+
+/* botão clicado durante a espera: some o rótulo, entra o spinner, não aceita 2º clique */
+button.fh-ocupado, .fh-ocupado { position: relative; color: transparent !important; pointer-events: none; opacity: .75; }
+button.fh-ocupado > *, .fh-ocupado > * { visibility: hidden; }
+button.fh-ocupado::after, .fh-ocupado::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 13px; height: 13px; margin: -7px 0 0 -7px;
+  /* --fh-spin = cor original do botão, capturada no JS antes de zerar o texto:
+     assim o spinner aparece tanto no botão azul quanto no botão claro. */
+  border: 2px solid var(--fh-spin, var(--azul)); border-top-color: transparent; border-radius: 50%;
+  opacity: .9; animation: spin .6s linear infinite; visibility: visible; }
+body.fh-pensando { cursor: progress; }
 </style>
 
   <style>
@@ -369,10 +392,10 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Financial Hub">
   <meta name="theme-color" content="#0038B8">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.11.0">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.11.0">
-  <link rel="icon" href="favicon.svg?v=1.11.0">
-  <link rel="manifest" href="manifest.json?v=1.11.0">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.12.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.12.0">
+  <link rel="icon" href="favicon.svg?v=1.12.0">
+  <link rel="manifest" href="manifest.json?v=1.12.0">
 </head>
 <body>
 <div id="fhSync" style="display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:60;align-items:center;gap:6px;font:600 11px Manrope,-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#001F66;color:#fff;padding:6px 11px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.25)"></div>
@@ -383,7 +406,7 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
   var PAGES=window.__FH_PAGES||{};
   var READS={"obterFluxoCaixa":"fluxo","obterOpcoesAjustes":"ajOpcoes","listarAjustes":"ajustes","obterDashboardFaturamento":"dashboard","obterOpcoesFaturamento":"opcoesFat","listarFaturamento":"faturamento","listarFontes":"fontes","obterConsolidado":"consolidado","listarLancamentos":"lancamentos","obterOpcoesLancamentos":"opcoesLanc","obterFluxoReal":"fluxoReal","obterDashboardFluxoReal":"dashFluxoReal","obterDashboardPessoal":"dashPessoal","obterCartoes":"cartoes","listarCadastros":"cadastros","listarRegras":"regras","obterConciliacao":"conciliacao","listarComprovantesDrive":"comprovantesDrive","previewRegraConciliacao":"previewRegra"};
   var WRITES=["salvarAjuste","excluirAjuste","marcarPagamento","marcarRecebimento","marcarControleEmLote","criarFaturamento","atualizarFaturamento","excluirFaturamento","salvarFonte","excluirFonte","arquivarFonte","criarLancamento","atualizarLancamento","excluirLancamento","excluirLancamentosEmMassa","importarExtrato","salvarCadastro","excluirCadastro","moverCadastro","salvarRegra","excluirRegra","importarFatura","detectarFatura","obterConteudoComprovante","importarComprovantes","resolverConciliacao"];
-  var API=localStorage.getItem('fh_api')||"https://script.google.com/macros/s/AKfycbzSn3ND795zUz1JKPzxU_e2Tgkg9fYSSqbAhfcEaThWohIAxIiJ9HZLoQTK9HQX-TNM/exec";
+  var API=localStorage.getItem('fh_api')||"";
   var TOKEN=localStorage.getItem('fh_token')||'';
   function on(){return navigator.onLine!==false;}
   function canNet(){return on()&&!!API&&!!TOKEN;}
@@ -432,7 +455,61 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
   // setup (URL + token) — uma vez
   function setup(){var g=document.getElementById('fhSetup');if(!g)return;var ai=document.getElementById('fh_api');if(ai)ai.value=API;g.style.display=(TOKEN&&API?'none':'flex');
     var go=document.getElementById('fh_go');if(go)go.onclick=function(){var ap=(document.getElementById('fh_api').value||'').trim(),tk=(document.getElementById('fh_tok').value||'').trim();if(!ap){document.getElementById('fh_err').textContent='Cole a URL do /exec.';return;}if(!tk){document.getElementById('fh_err').textContent='Cole o token.';return;}API=ap;TOKEN=tk;try{localStorage.setItem('fh_api',ap);localStorage.setItem('fh_token',tk);}catch(e){}g.style.display='none';flush();if(window.navegarPara)window.navegarPara('Dashboard');};}
-  function boot(){badge();setup();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});flush();}
+  /* ============ ATUALIZAÇÃO DE VERSÃO (sem fechar e abrir o app) ============
+     O service worker já faz skipWaiting, então ELE se atualiza sozinho. O que fica
+     velho é o HTML JÁ CARREGADO nesta aba — por isso antes só resolvia fechando tudo.
+     Aqui: detectamos que uma versão nova assumiu e recarregamos a página. */
+  var _swReg=null, _recarregando=false;
+  function recarregarApp(){ if(_recarregando)return; _recarregando=true; location.reload(); }
+
+  /** Botão "Atualizar": procura versão nova AGORA e aplica. */
+  window.fhAtualizar=function(){
+    var btn=document.getElementById('fhUpd');
+    var setTxt=function(t){ if(btn) btn.innerHTML=t; };
+    if(!('serviceWorker' in navigator)||!_swReg){ recarregarApp(); return; }
+    setTxt('procurando…');
+    // update() busca o sw.js no servidor; se mudou, instala a versão nova
+    _swReg.update().then(function(){
+      var novo=_swReg.installing||_swReg.waiting;
+      if(!novo){ setTxt('já atualizado'); setTimeout(function(){ setTxt('Atualizar'); },1800); return; }
+      setTxt('atualizando…');
+      // quando o SW novo assumir, o controllerchange recarrega; fallback por tempo
+      novo.addEventListener('statechange',function(){ if(novo.state==='activated') recarregarApp(); });
+      setTimeout(recarregarApp,4000);
+    }).catch(function(){ recarregarApp(); });
+  };
+
+  function registrarSW(){
+    if(!('serviceWorker' in navigator))return;
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      _swReg=reg;
+      // Só recarrega em ATUALIZAÇÃO. Na primeira instalação o controllerchange também
+      // dispara (não havia controlador antes) — recarregar ali jogaria o usuário num
+      // reload logo no primeiro acesso, sem motivo.
+      var tinhaControlador = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange',function(){
+        if(tinhaControlador) recarregarApp();
+      });
+      // versão nova chegando enquanto o app está aberto: avisa (não recarrega no meio de um input)
+      reg.addEventListener('updatefound',function(){
+        var novo=reg.installing; if(!novo)return;
+        novo.addEventListener('statechange',function(){
+          if(novo.state==='installed'&&navigator.serviceWorker.controller&&window.mostrarToast){
+            mostrarToast('Nova versão disponível — toque em Atualizar (rodapé) para aplicar.','aviso',true);
+          }
+        });
+      });
+      // procura atualização ao abrir e ao voltar para o app
+      setTimeout(function(){ try{reg.update();}catch(e){} },1500);
+      document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{reg.update();}catch(e){} } });
+    }).catch(function(){});
+  }
+
+  function boot(){
+    badge(); setup(); registrarSW(); flush();
+    // no PWA o botão Atualizar existe de verdade (há service worker)
+    var b=document.getElementById('fhUpd'); if(b&&'serviceWorker' in navigator) b.style.display='inline-block';
+  }
   if(document.readyState!=='loading')boot();else document.addEventListener('DOMContentLoaded',boot);
   window.__fhReset=function(){['fh_token','fh_api'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});location.reload();};
 })();
@@ -461,7 +538,12 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
         <!-- VERSÃO — fonte única da verdade. O build-web.mjs lê daqui para versionar
              o cache do service worker e as URLs de ícone/manifest. Formato vXX.XX.XX:
              maior = mudança estrutural/quebra · meio = feature · menor = correção. -->
-        <div style="opacity:.55;font-size:.78em;margin-top:4px">v1.11.0</div>
+        <div style="opacity:.55;font-size:.78em;margin-top:4px">v1.12.0
+          <!-- Só o PWA tem service worker; no app do Apps Script o botão fica oculto. -->
+          <button id="fhUpd" onclick="fhAtualizar()" title="Buscar e aplicar a versão mais nova"
+            style="display:none;margin-left:6px;background:rgba(255,255,255,.18);color:#fff;border:0;
+                   border-radius:999px;padding:2px 9px;font:inherit;font-size:.95em;cursor:pointer">Atualizar</button>
+        </div>
       </div>
     </aside>
 
@@ -472,6 +554,8 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
     </main>
   </div>
 
+  <!-- barra de "processando": ligada/desligada pelo wrapper do google.script.run -->
+  <div id="fhBusy"></div>
   <div id="toast-container"></div>
 
   <script>
@@ -552,6 +636,113 @@ tr.row-total td { background: var(--blue-100); font-weight: 700; color: var(--bl
       c.appendChild(t);
       setTimeout(function(){ t.remove(); }, persistente ? 60000 : 4000);
     }
+
+    /* ============ INDICADOR GLOBAL DE "PROCESSANDO" ============
+       Toda ida ao servidor passa por google.script.run. Em vez de instrumentar os
+       ~55 pontos de chamada espalhados pelas páginas, envolvemos o transporte UMA vez:
+       a barra do topo acende enquanto houver chamada em voo e o botão que disparou a
+       ação vira spinner e para de aceitar clique (evita arquivar/salvar duas vezes).
+       Vale igual no app do Apps Script e no PWA — os dois expõem google.script.run. */
+    (function () {
+      var emVoo = 0, botaoOcupado = null, ultimoBotao = null, ultimoClique = 0;
+
+      function marcarBotao() {
+        // só o botão realmente clicado agora há pouco; carregamento automático de
+        // página não deve travar botão nenhum
+        if (botaoOcupado || !ultimoBotao || (Date.now() - ultimoClique) > 900) return;
+        if (ultimoBotao.disabled || ultimoBotao.classList.contains('fh-ocupado')) return;
+        botaoOcupado = ultimoBotao;
+        try { botaoOcupado.style.setProperty('--fh-spin', getComputedStyle(botaoOcupado).color); } catch (e) {}
+        botaoOcupado.classList.add('fh-ocupado');
+      }
+      function liberarBotao() {
+        if (!botaoOcupado) return;
+        botaoOcupado.classList.remove('fh-ocupado');
+        try { botaoOcupado.style.removeProperty('--fh-spin'); } catch (e) {}
+        botaoOcupado = null;
+      }
+      function abriu() {
+        if (++emVoo === 1) {
+          var b = document.getElementById('fhBusy'); if (b) b.classList.add('ativo');
+          document.body.classList.add('fh-pensando');
+          marcarBotao();
+        }
+      }
+      function fechou() {
+        if (--emVoo > 0) return;
+        emVoo = 0;
+        var b = document.getElementById('fhBusy'); if (b) b.classList.remove('ativo');
+        document.body.classList.remove('fh-pensando');
+        liberarBotao();
+      }
+
+      document.addEventListener('click', function (ev) {
+        var alvo = ev.target;
+        var b = (alvo && alvo.closest) ? alvo.closest('button, .btn, .btn-icone') : null;
+        ultimoBotao = b; ultimoClique = Date.now();
+      }, true);
+
+      if (!window.google || !google.script || !google.script.run) return;
+      // O runner ORIGINAL tem de ser pedido de novo a cada chamada: no PWA o
+      // google.script.run é um getter que devolve um objeto novo, e reaproveitar um só
+      // faria o handler de uma chamada vazar para a seguinte.
+      var desc = null;
+      for (var o = google.script; o && !desc; o = Object.getPrototypeOf(o)) {
+        desc = Object.getOwnPropertyDescriptor(o, 'run');
+      }
+      if (!desc) return;
+      var dono = google.script;
+      function baseNova() { return desc.get ? desc.get.call(dono) : desc.value; }
+
+      function envolver(runner, est) {
+        return new Proxy(runner, {
+          get: function (alvo, prop) {
+            var v = alvo[prop];
+            // não confundir plumbing do JS com função do servidor
+            if (typeof prop === 'symbol' || prop === 'then' || prop === 'toString' ||
+                prop === 'valueOf' || prop === 'constructor' || typeof v !== 'function') return v;
+
+            if (prop === 'withUserObject') {
+              return function (o) { return envolver(v.call(alvo, o), est); };
+            }
+            if (prop === 'withSuccessHandler' || prop === 'withFailureHandler') {
+              var qual = (prop === 'withSuccessHandler') ? 'ok' : 'err';
+              return function (fn) {
+                est[qual] = true;
+                var env = (typeof fn === 'function') ? function () {
+                  if (est.fechar) est.fechar();
+                  return fn.apply(this, arguments);
+                } : fn;
+                return envolver(v.call(alvo, env), est);
+              };
+            }
+            // aqui é a chamada da função do servidor
+            return function () {
+              var jaFechou = false;
+              est.fechar = function () { if (jaFechou) return; jaFechou = true; fechou(); };
+              abriu();
+              // trava de segurança: chamada que nunca volta não deixa a barra acesa p/ sempre
+              setTimeout(function () { est.fechar(); }, 90000);
+              var f = alvo;
+              // sem handler do chamador, a contagem nunca fecharia — pomos os nossos
+              if (!est.ok)  f = f.withSuccessHandler(function () { est.fechar(); });
+              if (!est.err) f = f.withFailureHandler(function (e) {
+                est.fechar();
+                mostrarToast('Falhou: ' + ((e && e.message) || e), 'erro', true);
+              });
+              return f[prop].apply(f, arguments);
+            };
+          }
+        });
+      }
+
+      try {
+        Object.defineProperty(google.script, 'run', {
+          configurable: true,
+          get: function () { return envolver(baseNova(), { ok: false, err: false }); }
+        });
+      } catch (e) { /* sem indicador, mas o app segue funcionando */ }
+    })();
 
     /* ============ Leitores de arquivo COMPARTILHADOS (shell — carrega 1x) ============
        pdf.js e SheetJS são pinados na mesma CDN do resto. Ficam aqui para que Pessoal,

@@ -407,27 +407,62 @@ body.fh-pensando { cursor: progress; }
     .content-inner { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
 
     /* Topbar mobile */
-    .topbar-mobile { display: none; }
+    .topbar-mobile, .fh-bottom-nav, #fh-more { display: none; }
 
     @media (max-width: 768px) {
+      body { --fh-tab-height: 64px; --fh-bottom-space: calc(var(--fh-tab-height) + env(safe-area-inset-bottom)); }
+      html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
       .topbar-mobile {
         display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 50;
         background: var(--azul-profundo); color: #fff;
         /* respeita o notch/status bar do iPhone (env = 0 fora dele) */
-        padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+        padding: calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));
       }
-      .topbar-mobile .hamburger { background: none; border: none; color: #fff; font-size: 1.3em; cursor: pointer; }
       .topbar-mobile .titulo { font-weight: 700; }
-      .sidebar {
-        position: fixed; left: 0; top: 0; z-index: 100; transform: translateX(-100%); transition: transform .25s ease;
-        padding-top: env(safe-area-inset-top);
+      .sidebar { display: none; }
+      .content-inner { padding: 16px; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom: calc(16px + var(--fh-bottom-space)); }
+      .fh-bottom-nav {
+        position: fixed; z-index: 60; bottom: 0; left: 0; right: 0;
+        display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+        padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        background: var(--surface); box-shadow: 0 -1px 0 var(--line-strong), 0 -4px 20px rgba(11,20,38,.06);
       }
-      body.sidebar-aberta .sidebar { transform: translateX(0); }
-      .mobile-overlay {
-        display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 90;
+      .fh-bottom-tab {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 4px; min-width: 0; min-height: var(--fh-tab-height); padding: 4px 0;
+        border: 0; background: transparent; color: var(--ink-500); font-size: 10px;
+        font-weight: 700; line-height: 1.2; cursor: pointer;
       }
-      body.sidebar-aberta .mobile-overlay { display: block; }
-      .content-inner { padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+      .fh-bottom-tab i { font-size: 19px; line-height: 24px; width: 36px; border-radius: 12px; }
+      .fh-bottom-tab.ativo, .fh-bottom-tab[aria-expanded="true"] { color: var(--blue-700); }
+      .fh-bottom-tab.ativo i, .fh-bottom-tab[aria-expanded="true"] i { background: var(--blue-100); }
+      .fh-bottom-tab:focus-visible { outline-offset: -4px; }
+      body.fh-keyboard .fh-bottom-nav { visibility: hidden; }
+      body.fh-keyboard { --fh-bottom-space: 0px; }
+      #toast-container { bottom: calc(12px + var(--fh-bottom-space)); left: max(12px,env(safe-area-inset-left)); right: max(12px,env(safe-area-inset-right)); }
+      body:has(#fh-more.aberta) { overflow: hidden; }
+      #fh-more.aberta { display: flex; align-items: flex-end; padding: 0; }
+      #fh-more.aberta .modal {
+        height: auto; min-height: 0; max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+        border-radius: 20px 20px 0 0; padding: 8px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+        margin: 0; overflow-y: auto; overscroll-behavior: contain;
+      }
+      .fh-more-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+      .fh-more-head h2 { font-size: 18px; }
+      .fh-more-action, #fh-more #fhUpd {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+        background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+        color: var(--ink-900); font: inherit; font-weight: 600; text-align: left; padding: 10px 4px; cursor: pointer;
+      }
+      #fh-more #fhUpd {
+        margin-left: 0 !important; color: var(--blue-700) !important; background: transparent !important;
+        border-radius: 0 !important; padding: 10px 4px !important; font: inherit !important; font-weight: 600 !important;
+      }
+      #fh-more .fh-more-action.ativo { color: var(--blue-700); }
+      .fh-more-action:disabled { color: var(--ink-500); cursor: not-allowed; }
+      .fh-more-action small { margin-left: auto; font-weight: 400; }
+      .fh-more-close { width: 44px; height: 44px; background: transparent; border: 0; color: var(--ink-700); font-size: 24px; cursor: pointer; }
+      .fh-more-version { padding: 16px 4px 0; color: var(--ink-500); font-size: 12px; }
     }
   </style>
 
@@ -436,10 +471,10 @@ body.fh-pensando { cursor: progress; }
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Financial Hub">
   <meta name="theme-color" content="#0038B8">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.14.2">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.14.2">
-  <link rel="icon" href="favicon.svg?v=1.14.2">
-  <link rel="manifest" href="manifest.json?v=1.14.2">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.14.3">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.14.3">
+  <link rel="icon" href="favicon.svg?v=1.14.3">
+  <link rel="manifest" href="manifest.json?v=1.14.3">
 <style>
 /* v1.16 candidate — calmer, continuous Financial Hub presentation.
    Keep component/state classes and event contracts; legacy page markup remains intact. */
@@ -855,10 +890,8 @@ a:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue-500); o
 </script>
 
   <div class="topbar-mobile">
-    <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
     <span class="titulo" id="titulo-mobile">Dashboard</span>
   </div>
-  <div class="mobile-overlay" onclick="toggleSidebar(false)"></div>
 
   <div class="wrapper">
     <aside class="sidebar">
@@ -877,7 +910,7 @@ a:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue-500); o
         <!-- VERSÃO — fonte única da verdade. O build-web.mjs lê daqui para versionar
              o cache do service worker e as URLs de ícone/manifest. Formato vXX.XX.XX:
              maior = mudança estrutural/quebra · meio = feature · menor = correção. -->
-        <div style="opacity:.55;font-size:.78em;margin-top:4px">v1.14.2
+        <div id="fh-version-footer" style="opacity:.55;font-size:.78em;margin-top:4px"><span id="fh-version">v1.14.3</span>
           <!-- Só o PWA tem service worker; no app do Apps Script o botão fica oculto. -->
           <button id="fhUpd" onclick="fhAtualizar()" title="Buscar e aplicar a versão mais nova"
             style="display:none;margin-left:6px;background:rgba(255,255,255,.18);color:#fff;border:0;
@@ -893,12 +926,172 @@ a:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue-500); o
     </main>
   </div>
 
+  <nav class="fh-bottom-nav" aria-label="Navegação principal">
+    <button type="button" class="fh-bottom-tab ativo" data-fh-page="Dashboard" aria-current="page" onclick="navegarPara('Dashboard')"><i class="fas fa-chart-pie" aria-hidden="true"></i>Dashboard</button>
+    <button type="button" class="fh-bottom-tab" data-fh-page="FinanceiroTributos" onclick="navegarPara('FinanceiroTributos')"><i class="fas fa-building-columns" aria-hidden="true"></i>M&amp;M</button>
+    <button type="button" class="fh-bottom-tab" data-fh-page="Lancamentos" onclick="navegarPara('Lancamentos')"><i class="fas fa-receipt" aria-hidden="true"></i>Pessoal</button>
+    <button type="button" class="fh-bottom-tab" data-fh-page="Conciliacao" onclick="navegarPara('Conciliacao')"><i class="fas fa-code-branch" aria-hidden="true"></i>Conciliação</button>
+    <button type="button" class="fh-bottom-tab" id="fh-more-trigger" aria-haspopup="dialog" aria-controls="fh-more" aria-expanded="false" onclick="fhOpenMore()"><i class="fas fa-ellipsis" aria-hidden="true"></i>Mais</button>
+  </nav>
+  <div id="fh-more" class="modal-backdrop" data-fh-shell-dialog onclick="if(event.target===this) window.fhDialogs.close(this)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fh-more-title" tabindex="-1">
+      <div class="fh-more-head">
+        <h2 id="fh-more-title">Mais</h2>
+        <button type="button" class="fh-more-close" aria-label="Fechar" onclick="window.fhDialogs.close(document.getElementById('fh-more'))">&times;</button>
+      </div>
+      <button type="button" class="fh-more-action" data-fh-page="Gestao" onclick="navegarPara('Gestao')"><i class="fas fa-sliders-h" aria-hidden="true"></i>Gestão</button>
+      <div id="fh-update-slot"></div>
+      <button type="button" class="fh-more-action" disabled><i class="fas fa-chart-line" aria-hidden="true"></i>Investimentos <small>em breve</small></button>
+      <div class="fh-more-version">Versão <span id="fh-more-version"></span></div>
+    </div>
+  </div>
+
   <!-- barra de "processando": ligada/desligada pelo wrapper do google.script.run -->
   <div id="fhBusy"></div>
   <div id="toast-container"></div>
 
   <script>
     var _navToken = 0;
+
+    // FH-14: opt-in modal lifecycle. The category picker joins only when
+    // opened from a managed dialog; standalone overlays retain their lifecycle.
+    window.fhDialogs = (function(){
+      var stack = [], isolated = [], clickOrigin = null, returned = null;
+      var selector = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]';
+      function top(){ return stack[stack.length-1]; }
+      function visible(el){
+        if(!el || !el.isConnected || el.matches(':disabled')) return false;
+        for(var n=el; n && n.nodeType===1; n=n.parentElement){
+          if(n.hidden || n.hasAttribute('inert')) return false;
+          var style=window.getComputedStyle(n);
+          if(style.display==='none' || style.visibility==='hidden' || style.visibility==='collapse') return false;
+        }
+        return true;
+      }
+      function focus(el){
+        if(!visible(el)) return false;
+        el.focus();
+        return document.activeElement===el;
+      }
+      function controls(panel){
+        return Array.prototype.filter.call(panel.querySelectorAll(selector),function(el){
+          return el.tabIndex>=0 && visible(el);
+        }).sort(function(a,b){
+          return (a.tabIndex||Infinity)-(b.tabIndex||Infinity) || 0;
+        });
+      }
+      function restoreIsolation(){
+        isolated.forEach(function(el){ el.removeAttribute('inert'); });
+        isolated=[];
+      }
+      function isolate(){
+        restoreIsolation();
+        var entry=top();
+        if(!entry) return;
+        for(var node=entry.backdrop; node && node!==document.body; node=node.parentElement){
+          var siblings=node.parentElement && node.parentElement.children;
+          if(!siblings) break;
+          Array.prototype.forEach.call(siblings,function(el){
+            if(el!==node && !el.hasAttribute('inert')){
+              el.setAttribute('inert','');
+              isolated.push(el);
+            }
+          });
+        }
+      }
+      function fallback(entry){
+        if(!entry.scope || !entry.scope.isConnected) return;
+        var tabs=entry.scope.querySelectorAll('button.tab.ativa');
+        for(var i=tabs.length-1;i>=0;i--) if(focus(tabs[i])) return;
+        var title=entry.scope.querySelector('.section-head h2');
+        if(title){ title.setAttribute('tabindex','-1'); focus(title); }
+      }
+      function open(backdrop, nestedPicker){
+        if(!backdrop) return false;
+        var marked=backdrop.matches('.modal-backdrop[data-fh-dialog], .modal-backdrop[data-fh-shell-dialog]');
+        var child=nestedPicker===true && !!top() && backdrop.matches('.fhcp-backdrop');
+        if(!marked && !child) return false;
+        var panel=backdrop.querySelector(marked?'.modal[role="dialog"]':'.fhcp[role="dialog"]');
+        if(!panel) return false;
+        if(stack.some(function(e){return e.backdrop===backdrop;})) return true;
+        returned=null;
+        var opener=clickOrigin && visible(clickOrigin) ? clickOrigin : document.activeElement;
+        stack.push({backdrop:backdrop,panel:panel,opener:opener,scope:backdrop.parentElement});
+        backdrop.classList.add('aberta');
+        if(backdrop.id==='fh-more') document.getElementById('fh-more-trigger').setAttribute('aria-expanded','true');
+        isolate();
+        // Focus the dialog, not a text input or a destructive action, on mobile.
+        focus(panel);
+        return true;
+      }
+      function discardFrom(index){
+        // A body-level picker must not outlive its page dialog.
+        stack.splice(index).reverse().forEach(function(e){
+          e.backdrop.classList.remove('aberta');
+          if(e.backdrop.id==='fh-more') document.getElementById('fh-more-trigger').setAttribute('aria-expanded','false');
+        });
+      }
+      function close(backdrop){
+        if(!backdrop) return false;
+        var index=stack.findIndex(function(e){return e.backdrop===backdrop;});
+        if(index<0){
+          if(!backdrop.matches('.modal-backdrop[data-fh-dialog], .modal-backdrop[data-fh-shell-dialog]')) return false;
+          backdrop.classList.remove('aberta'); return true;
+        }
+        var entry=stack[index];
+        discardFrom(index);
+        isolate();
+        var next=top();
+        if(next && !next.panel.contains(entry.opener)){ focus(next.panel); return true; }
+        if(focus(entry.opener)){ returned=entry; }
+        else if(next) focus(next.panel);
+        else fallback(entry);
+        return true;
+      }
+      document.addEventListener('click',function(ev){
+        // Safari does not always focus clicked buttons. Capture the actual
+        // trigger for synchronous page handlers, without retaining stale clicks.
+        var origin=ev.target.closest && ev.target.closest(selector);
+        clickOrigin=origin;
+        returned=null;
+        setTimeout(function(){ if(clickOrigin===origin) clickOrigin=null; },0);
+      },true);
+      document.addEventListener('keydown',function(ev){
+        var entry=top();
+        if(!entry || ev.isComposing) return;
+        if(ev.key==='Escape'){
+          ev.preventDefault(); ev.stopPropagation(); close(entry.backdrop);
+        } else if(ev.key==='Tab'){
+          var items=controls(entry.panel), index=items.indexOf(document.activeElement);
+          ev.preventDefault(); ev.stopPropagation();
+          if(!items.length){ focus(entry.panel); return; }
+          var next=ev.shiftKey?(index<=0?items.length-1:index-1):(index<0||index===items.length-1?0:index+1);
+          focus(items[next]);
+        }
+      },true);
+      document.addEventListener('focusin',function(ev){
+        var entry=top();
+        if(entry && !entry.panel.contains(ev.target)) focus(entry.panel);
+        if(returned && ev.target!==returned.opener) returned=null;
+      });
+      // SPA/subpage replacement and async table refresh must not leave a trap
+      // attached to detached DOM or strand focus on a removed action button.
+      new MutationObserver(function(){
+        var detached=stack.findIndex(function(e){return !e.backdrop.isConnected;});
+        if(detached>=0){
+          discardFrom(detached);
+          isolate();
+          if(top()) focus(top().panel);
+        } else if(top() && !top().panel.contains(document.activeElement)){
+          focus(top().panel);
+        }
+        if(returned && (!returned.opener.isConnected || !visible(returned.opener))){
+          var entry=returned; returned=null;
+          if(document.activeElement===document.body) fallback(entry);
+        }
+      }).observe(document.body,{childList:true,subtree:true});
+      return {open:open,close:close,openPicker:function(backdrop){return open(backdrop,true);}};
+    })();
 
     // Capturador global: qualquer exceção JS vira um toast PERSISTENTE com a
     // localização completa (arquivo:linha:coluna) — toque no toast para fechar.
@@ -925,7 +1118,14 @@ a:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue-500); o
       }
       var _navAtivo = document.querySelector('.nav-item[data-pagina="' + nomePagina + '"]');
       document.getElementById('titulo-mobile').textContent = _navAtivo ? _navAtivo.textContent.trim() : nomePagina;
-      toggleSidebar(false);
+      var mobileItems = document.querySelectorAll('[data-fh-page], #fh-more-trigger');
+      for (var j = 0; j < mobileItems.length; j++) {
+        var current = mobileItems[j].id === 'fh-more-trigger' ? nomePagina === 'Gestao' : mobileItems[j].getAttribute('data-fh-page') === nomePagina;
+        mobileItems[j].classList.toggle('ativo', current);
+        if(current) mobileItems[j].setAttribute('aria-current','page');
+        else mobileItems[j].removeAttribute('aria-current');
+      }
+      if(document.getElementById('fh-more').classList.contains('aberta')) window.fhDialogs.close(document.getElementById('fh-more'));
 
       var alvo = document.getElementById('conteudo');
       alvo.innerHTML = '<div class="loader"></div>';
@@ -955,10 +1155,62 @@ a:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue-500); o
       }
     }
 
-    function toggleSidebar(forcar) {
-      var aberta = (typeof forcar === 'boolean') ? forcar : !document.body.classList.contains('sidebar-aberta');
-      document.body.classList.toggle('sidebar-aberta', aberta);
+    function fhOpenMore() {
+      var backdrop = document.getElementById('fh-more');
+      var nav = document.querySelector('.fh-bottom-nav'), style = window.getComputedStyle(nav);
+      if(style.display !== 'none' && style.visibility !== 'hidden' && !nav.hasAttribute('inert')) window.fhDialogs.open(backdrop);
     }
+
+    // Keep a single update button: NET owns its availability and status text.
+    // The mobile sheet uses the same build stamp as the desktop footer.
+    (function(){
+      var media = window.matchMedia && window.matchMedia('(max-width: 768px)');
+      var update = document.getElementById('fhUpd');
+      var sheet = document.getElementById('fh-more');
+      var viewport = window.visualViewport;
+      var lastMoreFocus = null;
+      document.addEventListener('focusin',function(ev){
+        if(sheet.contains(ev.target)) lastMoreFocus = ev.target;
+      });
+      document.getElementById('fh-more-version').textContent = document.getElementById('fh-version').textContent;
+      function keyboard(){
+        var el = document.activeElement;
+        var editing = el && (el.matches('textarea, input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=reset]):not([type=range]):not([type=hidden]), [contenteditable="true"]'));
+        var reduced = viewport && window.innerHeight - viewport.height > 120 && viewport.scale <= 1.05;
+        document.body.classList.toggle('fh-keyboard', !!(media && media.matches && editing && reduced));
+      }
+      function layout(){
+        if(media && media.matches){
+          document.getElementById('fh-update-slot').appendChild(update);
+        } else {
+          var active = document.activeElement;
+          var sheetOpen = sheet.classList.contains('aberta');
+          var mobileFocus = sheetOpen || sheet.contains(active) || document.querySelector('.fh-bottom-nav').contains(active);
+          // The media query may hide Mais and blur its control before this
+          // listener runs. Restore the same update button after reparenting.
+          var restoreUpdate = sheetOpen && (active === update || (active === document.body && lastMoreFocus === update));
+          if(sheetOpen) window.fhDialogs.close(sheet);
+          document.getElementById('fh-version-footer').appendChild(update);
+          lastMoreFocus = null;
+          if(restoreUpdate && !update.disabled && window.getComputedStyle(update).display !== 'none') update.focus();
+          if(mobileFocus && (!restoreUpdate || document.activeElement !== update)){
+            var main=document.querySelector('.main-content');
+            main.setAttribute('tabindex','-1');
+            main.focus();
+          }
+        }
+        keyboard();
+      }
+      if(media){
+        if(media.addEventListener) media.addEventListener('change',layout);
+        else media.addListener(layout);
+      }
+      if(viewport) viewport.addEventListener('resize',keyboard);
+      window.addEventListener('resize',keyboard);
+      document.addEventListener('focusin',keyboard);
+      document.addEventListener('focusout',function(){setTimeout(keyboard,0);});
+      layout();
+    })();
 
     // Toast global reutilizável pelas páginas.
     // persistente=true: fica na tela (até 60s) e fecha ao TOQUE — usado pelos erros,
